@@ -1,5 +1,7 @@
 # Gaming Addiction Predictor
 
+[**🚀 Открыть демо-приложение**](https://game-addiction.streamlit.app/)
+
 Streamlit-приложение для анализа игровых привычек и оценки риска игровой зависимости.
 
 Приложение позволяет:
@@ -23,7 +25,7 @@ Streamlit-приложение для анализа игровых привыч
 
 ## Демо
 
-После деплоя ссылка на работающее приложение появится здесь.
+Работающее приложение: [https://game-addiction.streamlit.app/](https://game-addiction.streamlit.app/)
 
 Локально приложение открывается по адресу <http://localhost:8501>.
 
