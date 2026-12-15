@@ -48,11 +48,12 @@ with tab1:
                       hole=0.4)
         st.plotly_chart(fig1, width='stretch')
 
+        dependent_count = int(df['addiction_binary'].sum())
+        independent_count = len(df) - dependent_count
         st.info(
-            f"**Вывод:** Из {len(df)} игроков зависимость выявлена у "
-            f"{df['addiction_binary'].sum()} человек, что составляет "
-            f"{df['addiction_binary'].mean():.1%}. Данные несбалансированы — "
-            f"зависимых в 5 раз меньше, чем независимых."
+            f"**Что видно:** из {len(df)} игроков зависимость есть у "
+            f"{dependent_count} человек ({df['addiction_binary'].mean():.1%}). "
+            f"Остальные {independent_count} игроков зависимости не имеют."
         )
 
     with col_b:
@@ -69,9 +70,8 @@ with tab1:
         mean_no = df[df['addiction_binary'] == 0]['daily_playtime_hours'].mean()
         mean_yes = df[df['addiction_binary'] == 1]['daily_playtime_hours'].mean()
         st.info(
-            f"**Вывод:** Зависимые игроки проводят за играми в среднем "
-            f"{mean_yes:.1f} часов в день, независимые — {mean_no:.1f} часов. "
-            f"Разница почти в 2 раза. Это один из главных факторов зависимости."
+            f"**Что видно:** в среднем зависимые игроки проводят за играми "
+            f"{mean_yes:.1f} ч в день, а независимые — {mean_no:.1f} ч."
         )
 
     # Второй ряд: сон и стресс
@@ -91,9 +91,8 @@ with tab1:
         sleep_no = df[df['addiction_binary'] == 0]['sleep_hours'].mean()
         sleep_yes = df[df['addiction_binary'] == 1]['sleep_hours'].mean()
         st.info(
-            f"**Вывод:** Зависимые игроки спят в среднем {sleep_yes:.1f} часов, "
-            f"независимые — {sleep_no:.1f}. Недостаток сна — типичный признак "
-            f"игровой зависимости."
+            f"**Что видно:** зависимые игроки спят в среднем {sleep_yes:.1f} ч, "
+            f"а независимые — {sleep_no:.1f} ч."
         )
 
     with col_d:
@@ -109,9 +108,8 @@ with tab1:
         stress_no = df[df['addiction_binary'] == 0]['stress_score'].mean()
         stress_yes = df[df['addiction_binary'] == 1]['stress_score'].mean()
         st.info(
-            f"**Вывод:** Средний уровень стресса у зависимых — {stress_yes:.1f}, "
-            f"у независимых — {stress_no:.1f}. Стресс связан с игровой "
-            f"зависимостью, но связь слабее, чем у часов игры и сна."
+            f"**Что видно:** средний уровень стресса у зависимых — {stress_yes:.1f}, "
+            f"у независимых — {stress_no:.1f}."
         )
 
     # Матрица корреляции
@@ -135,44 +133,131 @@ with tab1:
     fig5.update_layout(height=700)
     st.plotly_chart(fig5, width='stretch')
 
+    feature_names_ru = {
+        'daily_playtime_hours': 'часы игры',
+        'sleep_hours': 'сон',
+        'stress_score': 'стресс',
+        'self_control_score': 'самоконтроль',
+        'loneliness_score': 'одиночество',
+        'dopamine_dependency_index': 'влечение к игре',
+        'impulsiveness_score': 'импульсивность',
+        'anxiety_level': 'тревожность',
+        'depression_indicator': 'подавленность',
+        'social_interaction_hours': 'живое общение',
+        'screen_time_total_hours': 'время у экрана',
+    }
+    target_corr = corr['addiction_binary'].drop('addiction_binary')
+    top_corr = target_corr.reindex(target_corr.abs().sort_values(ascending=False).index).head(4)
+    top_text = ', '.join(
+        f"{feature_names_ru.get(name, name)} ({value:.2f})"
+        for name, value in top_corr.items()
+    )
     st.info(
-        "**Вывод:** Сильнее всего с зависимостью связаны часы игры (0.52) "
-        "и дофаминовая зависимость (0.49). Обратная связь со сном (-0.37) "
-        "и самоконтролем (-0.31): чем меньше сна и самоконтроля, тем выше риск."
+        f"**Что видно:** сильнее всего с зависимостью связаны: {top_text}."
     )
 
 
 # Вкладка 2: предсказание
 with tab2:
 
-    st.subheader("Основные параметры")
+    st.subheader("Основные вопросы")
+    st.caption("Ответьте на пять простых вопросов. Дополнительные вопросы можно не заполнять.")
 
     # Основные признаки
-    age = st.number_input("Возраст", 10, 80, 25, step=1)
-    daily_playtime = st.number_input("Часов игры в день", 0.0, 24.0, 4.0, step=0.5)
-    sleep_hours = st.number_input("Часов сна", 0.0, 12.0, 7.0, step=0.5)
-    stress_score = st.slider("Уровень стресса", 0.0, 10.0, 5.0, step=0.5)
-    self_control = st.slider("Самоконтроль", 0.0, 10.0, 5.0, step=0.5)
+    age = st.number_input("Сколько вам лет?", 10, 80, 25, step=1)
+    daily_playtime = st.number_input("Сколько часов в день вы играете?", 0.0, 24.0, 4.0, step=0.5)
+    sleep_hours = st.number_input("Сколько часов в день вы спите?", 0.0, 12.0, 7.0, step=0.5)
+    stress_score = st.slider(
+        "Насколько сильный у вас стресс?", 0.0, 10.0, 5.0, step=0.5,
+        help="0 — стресса нет, 10 — очень сильный стресс",
+    )
+    self_control = st.slider(
+        "Насколько хорошо вы себя контролируете?", 0.0, 10.0, 5.0, step=0.5,
+        help="0 — совсем не контролирую, 10 — полностью контролирую",
+    )
 
     # Дополнительные параметры
-    with st.expander("Дополнительные параметры"):
-        years_gaming = st.number_input("Сколько лет играет", 0, 50, 5, step=1)
-        weekly_sessions = st.number_input("Игровых сессий в неделю", 0, 50, 10, step=1)
-        loneliness = st.slider("Уровень одиночества", 0.0, 10.0, 5.0, step=0.5)
-        dopamine = st.slider("Дофаминовая зависимость", 0.0, 10.0, 5.0, step=0.5)
-        impulsiveness = st.slider("Импульсивность", 0.0, 10.0, 5.0, step=0.5)
-        anxiety = st.slider("Тревожность", 0.0, 10.0, 5.0, step=0.5)
-        depression = st.slider("Индикатор депрессии", 0.0, 10.0, 5.0, step=0.5)
-        emotional_stability = st.slider("Эмоциональная стабильность", 0.0, 10.0, 5.0, step=0.5)
-        social_hours = st.number_input("Часов живого общения в день", 0.0, 24.0, 3.0, step=0.5)
+    with st.expander("Дополнительные вопросы (можно не заполнять)"):
+        st.caption("Если не знаете, что выбрать, оставьте значения по умолчанию.")
+        years_gaming = st.number_input("Сколько лет вы уже играете?", 0, 50, 5, step=1)
+        weekly_sessions = st.number_input("Сколько раз в неделю вы играете?", 0, 50, 10, step=1)
+        loneliness = st.slider(
+            "Насколько вы чувствуете себя одиноко?", 0.0, 10.0, 5.0, step=0.5,
+            help="0 — не чувствую себя одиноко, 10 — чувствую себя очень одиноко",
+        )
+        dopamine = st.slider(
+            "Трудно ли вам остановиться, когда вы начинаете играть?", 0.0, 10.0, 5.0, step=0.5,
+            help="0 — легко остановиться, 10 — очень трудно остановиться",
+        )
+        impulsiveness = st.slider(
+            "Часто ли вы действуете не подумав?", 0.0, 10.0, 5.0, step=0.5,
+            help="0 — сначала думаю, потом делаю, 10 — почти всегда действую не подумав",
+        )
+        anxiety = st.slider(
+            "Как часто вы чувствуете тревогу?", 0.0, 10.0, 5.0, step=0.5,
+            help="0 — почти никогда, 10 — почти постоянно",
+        )
+        depression = st.slider(
+            "Как часто вы чувствуете подавленность?", 0.0, 10.0, 5.0, step=0.5,
+            help="0 — почти никогда, 10 — почти постоянно",
+        )
+        emotional_stability = st.slider(
+            "Насколько вы спокойны и устойчивы эмоционально?", 0.0, 10.0, 5.0, step=0.5,
+            help="0 — легко выхожу из себя, 10 — сохраняю спокойствие",
+        )
+        social_hours = st.number_input("Сколько часов в день вы общаетесь с людьми вживую?", 0.0, 24.0, 3.0, step=0.5)
 
         # Категориальные признаки
-        gender = st.selectbox("Пол", ['Male', 'Female', 'Non-binary', 'Prefer not to say'])
-        occupation = st.selectbox("Род занятий", ['Employed', 'Student', 'Freelancer', 'Unemployed', 'Streamer/Content Creator'])
-        income_level = st.selectbox("Уровень дохода", ['Low', 'Lower-Middle', 'Middle', 'Upper-Middle', 'High'])
-        preferred_genre = st.selectbox("Любимый жанр", ['Sandbox', 'RPG', 'Strategy', 'Horror', 'MOBA', 'Other'])
-        platform = st.selectbox("Платформа", ['PC', 'Mobile', 'PC+Mobile', 'Console', 'PC+Console'])
-        device_type = st.selectbox("Устройство", ['Laptop', 'Mixed', 'High-end PC', 'Mobile', 'Console', 'Mid-range PC'])
+        gender_options = {
+            'Male': 'Мужской',
+            'Female': 'Женский',
+            'Non-binary': 'Небинарный',
+            'Prefer not to say': 'Не хочу указывать',
+        }
+        occupation_options = {
+            'Employed': 'Работаю',
+            'Student': 'Учусь',
+            'Freelancer': 'Фрилансер',
+            'Unemployed': 'Не работаю',
+            'Streamer/Content Creator': 'Стример или автор контента',
+        }
+        income_options = {
+            'Low': 'Низкий',
+            'Lower-Middle': 'Ниже среднего',
+            'Middle': 'Средний',
+            'Upper-Middle': 'Выше среднего',
+            'High': 'Высокий',
+        }
+        genre_options = {
+            'Sandbox': 'Песочница',
+            'RPG': 'Ролевые игры',
+            'Strategy': 'Стратегии',
+            'Horror': 'Хоррор',
+            'MOBA': 'MOBA',
+            'Other': 'Другой',
+        }
+        platform_options = {
+            'PC': 'Компьютер',
+            'Mobile': 'Телефон',
+            'PC+Mobile': 'Компьютер и телефон',
+            'Console': 'Консоль',
+            'PC+Console': 'Компьютер и консоль',
+        }
+        device_options = {
+            'Laptop': 'Ноутбук',
+            'Mixed': 'Разные устройства',
+            'High-end PC': 'Мощный компьютер',
+            'Mobile': 'Телефон',
+            'Console': 'Консоль',
+            'Mid-range PC': 'Компьютер средней мощности',
+        }
+
+        gender = st.selectbox("Ваш пол", list(gender_options), format_func=gender_options.get)
+        occupation = st.selectbox("Чем вы занимаетесь?", list(occupation_options), format_func=occupation_options.get)
+        income_level = st.selectbox("Какой у вас уровень дохода?", list(income_options), format_func=income_options.get)
+        preferred_genre = st.selectbox("Какой жанр игр вам нравится больше всего?", list(genre_options), format_func=genre_options.get)
+        platform = st.selectbox("На чём вы играете?", list(platform_options), format_func=platform_options.get)
+        device_type = st.selectbox("Какое у вас устройство?", list(device_options), format_func=device_options.get)
 
     # Кнопка предсказания
     if st.button("Предсказать"):
