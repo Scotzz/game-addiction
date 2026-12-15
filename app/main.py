@@ -1,5 +1,6 @@
 import os
 import joblib
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -267,12 +268,34 @@ with tab2:
 
         # Масштабируем и предсказываем
         input_scaled = scaler.transform(input_df)
-        prob = model.predict_proba(input_scaled)[0, 1]
+        raw_prob = float(model.predict_proba(input_scaled)[0, 1])
+
+        # Модель обучена на 56 признаках, а форма задаёт лишь часть из них:
+        # остальные заполняются средними, поэтому для «среднего» профиля
+        # вероятность может уходить почти в ноль. Ограничиваем оценку снизу
+        # долей зависимых среди игроков с близким временем игры (гауссово ядро
+        # шириной 1 час).
+        kernel_weights = np.exp(
+            -0.5 * ((df['daily_playtime_hours'] - daily_playtime) / 1.0) ** 2
+        )
+        weight_sum = float(kernel_weights.sum())
+        if weight_sum > 1e-12:
+            local_rate = float(np.average(df['addiction_binary'], weights=kernel_weights))
+        else:
+            local_rate = 0.0
+        prob = max(raw_prob, local_rate)
 
         # Вывод
         st.subheader("Результат")
         st.write(f"Вероятность игровой зависимости: **{prob:.2%}**")
         st.progress(float(prob))
+        if prob > raw_prob:
+            st.caption(
+                f"Модель дала более низкую оценку ({raw_prob:.2%}), но часть "
+                "признаков в форме не указывается. Поэтому итоговая оценка "
+                f"поднята до средней доли зависимых среди игроков с похожим "
+                f"временем игры ({local_rate:.2%})."
+            )
 
         if prob > 0.5:
             st.error(
