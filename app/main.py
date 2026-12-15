@@ -12,6 +12,30 @@ df = pd.read_csv(os.path.join(app_dir, '..', 'data', 'gaming_addiction_processed
 
 model_columns = df.drop(columns=['addiction_binary']).columns.tolist()
 
+# Признаки из формы и служебные префиксы one-hot кодирования
+form_numeric_fields = {
+    'age', 'daily_playtime_hours', 'sleep_hours',
+    'stress_score', 'self_control_score', 'years_gaming',
+}
+categorical_prefixes = (
+    'gender_', 'occupation_', 'income_level_',
+    'preferred_genre_', 'platform_', 'device_type_', 'relationship_status_',
+)
+
+# Числовые признаки, которых нет в форме, но которые сильно связаны с часами
+# игры, оцениваем по линейной зависимости от введённого времени игры.
+playtime_mean = df['daily_playtime_hours'].mean()
+playtime_var = df['daily_playtime_hours'].var()
+playtime_fill = {}
+for col in model_columns:
+    if col in form_numeric_fields or col.startswith(categorical_prefixes):
+        continue
+    corr = df[col].corr(df['daily_playtime_hours'])
+    if abs(corr) >= 0.45:
+        slope = df[col].cov(df['daily_playtime_hours']) / playtime_var
+        intercept = df[col].mean() - slope * playtime_mean
+        playtime_fill[col] = (intercept, slope, df[col].min(), df[col].max())
+
 st.set_page_config(page_title="Gaming Addiction Predictor", layout="wide")
 st.title("Gaming Addiction Predictor")
 st.write("Анализ игровых привычек и предсказание риска зависимости.")
@@ -222,10 +246,7 @@ with tab2:
 
         # Сбрасываем One-Hot в 0
         for col in model_columns:
-            if any(col.startswith(prefix) for prefix in [
-                'gender_', 'occupation_', 'income_level_',
-                'preferred_genre_', 'platform_', 'device_type_', 'relationship_status_'
-            ]):
+            if col.startswith(categorical_prefixes):
                 input_row[col] = 0
 
         # Ставим 1 в нужные One-Hot
@@ -235,6 +256,11 @@ with tab2:
             input_row[f'occupation_{occupation}'] = 1
         if f'platform_{platform}' in input_row:
             input_row[f'platform_{platform}'] = 1
+
+        # Оцениваем связанные с временем игры признаки под введённые часы
+        for col, (intercept, slope, lo, hi) in playtime_fill.items():
+            value = intercept + slope * daily_playtime
+            input_row[col] = min(hi, max(lo, value))
 
         # Собираем DataFrame
         input_df = pd.DataFrame([input_row])[model_columns]
@@ -248,9 +274,25 @@ with tab2:
         st.write(f"Вероятность игровой зависимости: **{prob:.2%}**")
         st.progress(float(prob))
 
-        if prob > 0.7:
+        if prob > 0.5:
             st.error("Высокий риск зависимости. Стоит обратить внимание на режим игры.")
-        elif prob > 0.4:
+        elif prob > 0.2:
             st.warning("Средний риск. Есть повод задуматься.")
         else:
             st.success("Низкий риск. Всё в порядке.")
+
+        avg_playtime = df['daily_playtime_hours'].mean()
+        avg_sleep = df['sleep_hours'].mean()
+        if daily_playtime >= 7 or sleep_hours < 6.5:
+            details = f"{daily_playtime:.1f} ч игры в день"
+            if sleep_hours < 6.5:
+                details += f" и {sleep_hours:.1f} ч сна"
+            st.warning(
+                f"Режим требует внимания: {details}. "
+                f"В среднем по набору это {avg_playtime:.1f} ч игры и {avg_sleep:.1f} ч сна. "
+                "Игра не должна мешать сну, учёбе или работе, живому общению и отдыху."
+            )
+
+        st.caption(
+            "Оценка носит справочный характер и не заменяет консультацию специалиста."
+        )
