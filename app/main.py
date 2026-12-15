@@ -160,8 +160,8 @@ with tab1:
 # Вкладка 2: предсказание
 with tab2:
 
-    st.subheader("Основные вопросы")
-    st.caption("Ответьте на пять простых вопросов. Дополнительные вопросы можно не заполнять.")
+    st.subheader("Ответьте на вопросы")
+    st.caption("Заполните основные поля и укажите несколько общих данных о себе.")
 
     # Основные признаки
     age = st.number_input("Сколько вам лет?", 10, 80, 25, step=1)
@@ -175,89 +175,33 @@ with tab2:
         "Насколько хорошо вы себя контролируете?", 0.0, 10.0, 5.0, step=0.5,
         help="0 — совсем не контролирую, 10 — полностью контролирую",
     )
+    years_gaming = st.number_input("Сколько лет вы уже играете?", 0, 50, 5, step=1)
 
-    # Дополнительные параметры
-    with st.expander("Дополнительные вопросы (можно не заполнять)"):
-        st.caption("Если не знаете, что выбрать, оставьте значения по умолчанию.")
-        years_gaming = st.number_input("Сколько лет вы уже играете?", 0, 50, 5, step=1)
-        weekly_sessions = st.number_input("Сколько раз в неделю вы играете?", 0, 50, 10, step=1)
-        loneliness = st.slider(
-            "Насколько вы чувствуете себя одиноко?", 0.0, 10.0, 5.0, step=0.5,
-            help="0 — не чувствую себя одиноко, 10 — чувствую себя очень одиноко",
-        )
-        dopamine = st.slider(
-            "Трудно ли вам остановиться, когда вы начинаете играть?", 0.0, 10.0, 5.0, step=0.5,
-            help="0 — легко остановиться, 10 — очень трудно остановиться",
-        )
-        impulsiveness = st.slider(
-            "Часто ли вы действуете не подумав?", 0.0, 10.0, 5.0, step=0.5,
-            help="0 — сначала думаю, потом делаю, 10 — почти всегда действую не подумав",
-        )
-        anxiety = st.slider(
-            "Как часто вы чувствуете тревогу?", 0.0, 10.0, 5.0, step=0.5,
-            help="0 — почти никогда, 10 — почти постоянно",
-        )
-        depression = st.slider(
-            "Как часто вы чувствуете подавленность?", 0.0, 10.0, 5.0, step=0.5,
-            help="0 — почти никогда, 10 — почти постоянно",
-        )
-        emotional_stability = st.slider(
-            "Насколько вы спокойны и устойчивы эмоционально?", 0.0, 10.0, 5.0, step=0.5,
-            help="0 — легко выхожу из себя, 10 — сохраняю спокойствие",
-        )
-        social_hours = st.number_input("Сколько часов в день вы общаетесь с людьми вживую?", 0.0, 24.0, 3.0, step=0.5)
+    # Категориальные признаки
+    gender_options = {
+        'Male': 'Мужской',
+        'Female': 'Женский',
+        'Non-binary': 'Небинарный',
+        'Prefer not to say': 'Не хочу указывать',
+    }
+    occupation_options = {
+        'Employed': 'Работаю',
+        'Student': 'Учусь',
+        'Freelancer': 'Фрилансер',
+        'Unemployed': 'Не работаю',
+        'Streamer/Content Creator': 'Стример или автор контента',
+    }
+    platform_options = {
+        'PC': 'Компьютер',
+        'Mobile': 'Телефон',
+        'PC+Mobile': 'Компьютер и телефон',
+        'Console': 'Консоль',
+        'PC+Console': 'Компьютер и консоль',
+    }
 
-        # Категориальные признаки
-        gender_options = {
-            'Male': 'Мужской',
-            'Female': 'Женский',
-            'Non-binary': 'Небинарный',
-            'Prefer not to say': 'Не хочу указывать',
-        }
-        occupation_options = {
-            'Employed': 'Работаю',
-            'Student': 'Учусь',
-            'Freelancer': 'Фрилансер',
-            'Unemployed': 'Не работаю',
-            'Streamer/Content Creator': 'Стример или автор контента',
-        }
-        income_options = {
-            'Low': 'Низкий',
-            'Lower-Middle': 'Ниже среднего',
-            'Middle': 'Средний',
-            'Upper-Middle': 'Выше среднего',
-            'High': 'Высокий',
-        }
-        genre_options = {
-            'Sandbox': 'Песочница',
-            'RPG': 'Ролевые игры',
-            'Strategy': 'Стратегии',
-            'Horror': 'Хоррор',
-            'MOBA': 'MOBA',
-            'Other': 'Другой',
-        }
-        platform_options = {
-            'PC': 'Компьютер',
-            'Mobile': 'Телефон',
-            'PC+Mobile': 'Компьютер и телефон',
-            'Console': 'Консоль',
-            'PC+Console': 'Компьютер и консоль',
-        }
-        device_options = {
-            'Laptop': 'Ноутбук',
-            'Mixed': 'Разные устройства',
-            'High-end PC': 'Мощный компьютер',
-            'Mobile': 'Телефон',
-            'Console': 'Консоль',
-            'Mid-range PC': 'Компьютер средней мощности',
-        }
-
-        gender = st.selectbox("Ваш пол", list(gender_options), format_func=gender_options.get)
-        occupation = st.selectbox("Чем вы занимаетесь?", list(occupation_options), format_func=occupation_options.get)
-        income_level = st.selectbox("Какой у вас уровень дохода?", list(income_options), format_func=income_options.get)
-        preferred_genre = st.selectbox("Какой жанр игр вам нравится больше всего?", list(genre_options), format_func=genre_options.get)
-        platform = st.selectbox("На чём вы играете?", list(platform_options), format_func=platform_options.get)
-        device_type = st.selectbox("Какое у вас устройство?", list(device_options), format_func=device_options.get)
+    gender = st.selectbox("Ваш пол", list(gender_options), format_func=gender_options.get)
+    occupation = st.selectbox("Чем вы занимаетесь?", list(occupation_options), format_func=occupation_options.get)
+    platform = st.selectbox("На чём вы играете?", list(platform_options), format_func=platform_options.get)
 
     # Кнопка предсказания
     if st.button("Предсказать"):
@@ -274,17 +218,7 @@ with tab2:
         input_row['sleep_hours'] = sleep_hours
         input_row['stress_score'] = stress_score
         input_row['self_control_score'] = self_control
-
-        # Дополнительные признаки
         input_row['years_gaming'] = years_gaming
-        input_row['weekly_play_sessions'] = weekly_sessions
-        input_row['loneliness_score'] = loneliness
-        input_row['dopamine_dependency_index'] = dopamine
-        input_row['impulsiveness_score'] = impulsiveness
-        input_row['anxiety_level'] = anxiety
-        input_row['depression_indicator'] = depression
-        input_row['emotional_stability'] = emotional_stability
-        input_row['social_interaction_hours'] = social_hours
 
         # Сбрасываем One-Hot в 0
         for col in model_columns:
@@ -299,16 +233,8 @@ with tab2:
             input_row[f'gender_{gender}'] = 1
         if f'occupation_{occupation}' in input_row:
             input_row[f'occupation_{occupation}'] = 1
-        if f'preferred_genre_{preferred_genre}' in input_row:
-            input_row[f'preferred_genre_{preferred_genre}'] = 1
         if f'platform_{platform}' in input_row:
             input_row[f'platform_{platform}'] = 1
-        if f'device_type_{device_type}' in input_row:
-            input_row[f'device_type_{device_type}'] = 1
-
-        # Порядковые признаки
-        income_map = {'Low': 0, 'Lower-Middle': 1, 'Middle': 2, 'Upper-Middle': 3, 'High': 4}
-        input_row['income_level'] = income_map[income_level]
 
         # Собираем DataFrame
         input_df = pd.DataFrame([input_row])[model_columns]
