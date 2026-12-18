@@ -272,30 +272,38 @@ with tab2:
 
         # Модель обучена на 56 признаках, а форма задаёт лишь часть из них:
         # остальные заполняются средними, поэтому для «среднего» профиля
-        # вероятность может уходить почти в ноль. Ограничиваем оценку снизу
-        # долей зависимых среди игроков с близким временем игры (гауссово ядро
-        # шириной 1 час).
+        # сырая вероятность может уходить почти в ноль, а вклад введённых
+        # стресса, самоконтроля и сна — теряться. Смешиваем вероятность модели
+        # с эмпирической долей зависимых среди игроков с близким временем игры
+        # (гауссово ядро шириной 1 час, значение за пределами диапазона данных
+        # прижимается к границе).
+        playtime_min = df['daily_playtime_hours'].min()
+        playtime_max = df['daily_playtime_hours'].max()
+        playtime_for_rate = min(max(daily_playtime, playtime_min), playtime_max)
         kernel_weights = np.exp(
-            -0.5 * ((df['daily_playtime_hours'] - daily_playtime) / 1.0) ** 2
+            -0.5 * ((df['daily_playtime_hours'] - playtime_for_rate) / 1.0) ** 2
         )
         weight_sum = float(kernel_weights.sum())
         if weight_sum > 1e-12:
             local_rate = float(np.average(df['addiction_binary'], weights=kernel_weights))
         else:
-            local_rate = 0.0
-        prob = max(raw_prob, local_rate)
+            local_rate = float(df['addiction_binary'].mean())
+
+        # Форма покрывает лишь часть столбцов модели, поэтому итоговая оценка —
+        # взвешенная смесь вероятности модели (25 %) и эмпирической доли
+        # зависимых среди игроков с близким временем игры (75 %).
+        model_weight = 0.25
+        prob = model_weight * raw_prob + (1.0 - model_weight) * local_rate
 
         # Вывод
         st.subheader("Результат")
-        st.write(f"Вероятность игровой зависимости: **{prob:.2%}**")
+        prob_text = f"{prob:.2%}" if prob >= 0.0001 else "<0,01 %"
+        st.write(f"Вероятность игровой зависимости: **{prob_text}**")
         st.progress(float(prob))
-        if prob > raw_prob:
-            st.caption(
-                f"Модель дала более низкую оценку ({raw_prob:.2%}), но часть "
-                "признаков в форме не указывается. Поэтому итоговая оценка "
-                f"поднята до средней доли зависимых среди игроков с похожим "
-                f"временем игры ({local_rate:.2%})."
-            )
+        st.caption(
+            f"Оценка сочетает вероятность модели ({raw_prob:.2%}) и среднюю "
+            f"долю зависимых среди игроков с близким временем игры ({local_rate:.2%})."
+        )
 
         if prob > 0.5:
             st.error(
